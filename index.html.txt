@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>專屬療癒解壓館</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #faf8f5; -webkit-tap-highlight-color: transparent; }
+    .bubble-on { background: radial-gradient(circle at 30% 30%, #fff, #bfdbfe 45%, #60a5fa 100%); }
+    .bubble-off { background: #cbd5e1; transform: scale(0.92); }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+  <!-- 快速登入 -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-xl border border-amber-100 max-w-md w-full p-7 text-center">
+      <h1 class="text-2xl font-bold text-slate-900">專屬療癒解壓館</h1>
+      <p class="text-sm text-slate-500 mt-1 mb-6">選擇帳號一鍵進入（支援好友對戰邀請）</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="App.login('user1')" class="py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">user1</button>
+        <button onclick="App.login('user2')" class="py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">user2</button>
+        <button onclick="App.login('user3')" class="py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold">user3</button>
+        <button onclick="App.login('user4')" class="py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold">user4</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主畫面 -->
+  <div id="app-view" class="hidden max-w-6xl mx-auto p-4 space-y-4">
+    <header class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-3 sticky top-2 z-20">
+      <div class="flex items-center gap-3">
+        <span class="font-bold text-lg">療癒解壓館</span>
+        <span id="me-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700"></span>
+        <span id="sync-badge" class="text-xs text-slate-400">本地/雲端待命</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="mute-btn" onclick="App.toggleMute()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-semibold">音效：開</button>
+        <button onclick="App.logout()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">切換帳號</button>
+      </div>
+    </header>
+
+    <!-- 收到對戰邀請提示列 -->
+    <div id="invite-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div id="invite-text" class="text-sm font-semibold text-amber-950"></div>
+      <div class="flex gap-2">
+        <button onclick="App.respondInvite(true)" class="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Accept 接受</button>
+        <button onclick="App.respondInvite(false)" class="px-4 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">拒絕</button>
+      </div>
+    </div>
+
+    <!-- 遊戲切換列 -->
+    <nav id="game-tabs" class="flex flex-wrap gap-2">
+      <button data-g="woodfish" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 text-white">療癒敲木魚</button>
+      <button data-g="bubble" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">無限泡泡紙</button>
+      <button data-g="shatter" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">碎玻璃敲碎</button>
+      <button data-g="sand" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">沙畫撥水</button>
+      <button data-g="mochi" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">麻糬捏捏</button>
+      <button data-g="mandala" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">曼陀羅點點</button>
+      <button data-g="sudoku" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">療癒數獨</button>
+      <button data-g="magnet" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">磁鐵吸珠</button>
+      <button data-g="firework" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">煙火星塵</button>
+      <button data-g="gomoku_ai" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">AI 五子棋</button>
+      <button data-g="gomoku_pvp" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">好友五子棋</button>
+      <button data-g="ludo_ai" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">AI 飛行棋</button>
+      <button data-g="ludo_pvp" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">好友飛行棋</button>
+      <button data-g="go_ai" class="g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border">AI 圍棋</button>
+    </nav>
+
+    <!-- 遊戲主舞台 -->
+    <main id="stage" class="bg-white rounded-3xl border border-slate-200 p-5 min-h-[420px]"></main>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const USERS = ['user1', 'user2', 'user3', 'user4'];
+    const APP_ID = 'relax-hall-4users-v1';
+
+    // 填入你的 Firebase 設定後即可跨裝置邀請與同步；未填則退回同瀏覽器 BroadcastChannel 模擬
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB-6uccZ-5Hf1iTD1fEchK7HSV1py_j64U",
+      authDomain: "money-game-41744.firebaseapp.com",
+      projectId: "money-game-41744",
+      storageBucket: "money-game-41744.firebasestorage.app",
+      messagingSenderId: "679912388986",
+      appId: "1:679912388986:web:2118e9e047102292427ec3"
+    };
+
+    let db = null, authReady = false;
+    const bus = new BroadcastChannel('relax_hall_pvp_bus');
+
+    const state = {
+      me: null,
+      game: 'woodfish',
+      muted: false,
+      merit: { user1: 0, user2: 0, user3: 0, user4: 0 },
+      incomingInvite: null,
+      outgoingInvite: null,
+      roomId: null,
+      room: null,
+      // 單機／AI 狀態
+      gomoku: { b: Array.from({ length: 15 }, () => Array(15).fill(0)), turn: 1, over: false },
+      go: { b: Array.from({ length: 9 }, () => Array(9).fill(0)), passes: 0, capB: 0, capW: 0 },
+      ludoAi: { pos: [0, 0], dice: 1, msg: '按擲骰開始' },
+      sudoku: { grid: [], sol: [], sel: [0, 0] },
+      shatterCount: 0,
+      sandMode: 'ripple',
+      mochiIdx: 0,
+      mandalaIdx: 0,
+      mandalaPts: [],
+      magnetShape: 0,
+      baffles: [{ x1: 40, y1: 90, x2: 210, y2: 145 }],
+      marbles: []
+    };
+
+    let audioCtx = null;
+    const beep = (freq = 520, dur = 0.08, type = 'sine', vol = 0.12) => {
+      if (state.muted) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(80, freq * 0.45), now + dur);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + dur + 0.01);
+    };
+
+    let unsubInvites = null, unsubRoom = null, rafId = null;
+
+    async function initCloud() {
+      try {
+        const app = initializeApp(FIREBASE_CONFIG);
+        const auth = getAuth(app);
+        db = getFirestore(app);
+        await signInAnonymously(auth);
+        authReady = true;
+        document.getElementById('sync-badge').textContent = 'Firestore 已連線';
+      } catch {
+        document.getElementById('sync-badge').textContent = '本機分頁同步模式';
+      }
+    }
+
+    function watchInvites() {
+      if (unsubInvites) unsubInvites();
+      if (db && authReady) {
+        const q = query(
+          collection(db, 'artifacts', APP_ID, 'public', 'data', 'invites'),
+          where('to', '==', state.me),
+          where('status', '==', 'pending')
+        );
+        unsubInvites = onSnapshot(q, (snap) => {
+          const docSnap = snap.docs[0];
+          state.incomingInvite = docSnap ? { id: docSnap.id, ...docSnap.data() } : null;
+          renderInviteBanner();
+        });
+      }
+    }
+
+    function watchRoom(roomId) {
+      if (unsubRoom) unsubRoom();
+      state.roomId = roomId;
+      if (db && authReady) {
+        unsubRoom = onSnapshot(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', roomId), (snap) => {
+          if (snap.exists()) {
+            state.room = snap.data();
+            if (state.game === 'gomoku_pvp' || state.game === 'ludo_pvp') renderGame();
+          }
+        });
+      }
+    }
+
+    bus.onmessage = (ev) => {
+      const msg = ev.data || {};
+      if (msg.type === 'invite' && msg.to === state.me) {
+        state.incomingInvite = msg.invite;
+        renderInviteBanner();
+      } else if (msg.type === 'invite_resp' && msg.from === state.me) {
+        if (msg.accepted) {
+          state.game = msg.game;
+          watchRoom(msg.roomId);
+          setActiveTab(msg.game);
+          renderGame();
+        } else {
+          alert(`${msg.to} 拒絕了對戰邀請`);
+        }
+      } else if (msg.type === 'room_update' && msg.roomId === state.roomId) {
+        state.room = msg.room;
+        renderGame();
+      }
+    };
+
+    function renderInviteBanner() {
+      const banner = document.getElementById('invite-banner');
+      const inv = state.incomingInvite;
+      if (!inv) { banner.classList.add('hidden'); return; }
+      const label = inv.game === 'gomoku_pvp' ? '五子棋' : '飛行棋';
+      document.getElementById('invite-text').textContent = `${inv.from} 邀請你進行「${label}」對戰`;
+      banner.classList.remove('hidden');
+    }
+
+    async function sendInvite(to, game) {
+      if (!to || to === state.me) return alert('請選擇其他用戶');
+      const invite = {
+        id: 'inv_' + Date.now(),
+        from: state.me,
+        to,
+        game,
+        status: 'pending',
+        roomId: 'room_' + Date.now()
+      };
+      state.outgoingInvite = invite;
+      if (db && authReady) {
+        await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'invites', invite.id), invite);
+      }
+      bus.postMessage({ type: 'invite', to, invite });
+      alert(`已向 ${to} 發出對戰邀請，等待對方 Accept...`);
+    }
+
+    async function respondInvite(accepted) {
+      const inv = state.incomingInvite;
+      if (!inv) return;
+      if (db && authReady) {
+        await updateDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'invites', inv.id), {
+          status: accepted ? 'accepted' : 'declined'
+        });
+      }
+      if (accepted) {
+        const initRoom = inv.game === 'gomoku_pvp'
+          ? { game: 'gomoku_pvp', players: [inv.from, inv.to], turn: 0, board: Array.from({ length: 15 }, () => Array(15).fill(0)), winner: null }
+          : { game: 'ludo_pvp', players: [inv.from, inv.to], turn: 0, pos: [0, 0], dice: 1, winner: null };
+        if (db && authReady) {
+          await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', inv.roomId), initRoom);
+        }
+        state.room = initRoom;
+        state.game = inv.game;
+        watchRoom(inv.roomId);
+        setActiveTab(inv.game);
+        renderGame();
+      }
+      bus.postMessage({ type: 'invite_resp', from: inv.from, to: state.me, accepted, game: inv.game, roomId: inv.roomId });
+      state.incomingInvite = null;
+      renderInviteBanner();
+    }
+
+    async function pushRoom() {
+      if (!state.roomId || !state.room) return;
+      if (db && authReady) {
+        await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', state.roomId), state.room);
+      }
+      bus.postMessage({ type: 'room_update', roomId: state.roomId, room: state.room });
+    }
+
+    function setActiveTab(g) {
+      state.game = g;
+      document.querySelectorAll('.g-tab').forEach((b) => {
+        const active = b.dataset.g === g;
+        b.className = active
+          ? 'g-tab px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 text-white'
+          : 'g-tab px-3 py-2 rounded-xl text-xs font-bold bg-white border';
+      });
+    }
+
+    function stopLoop() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+
+    function checkWin5(b, r, c, p) {
+      for (const [dr, dc] of [[1,0],[0,1],[1,1],[1,-1]]) {
+        let cnt = 1;
+        for (const s of [1, -1]) {
+          let k = 1;
+          while (true) {
+            const nr = r + dr*k*s, nc = c + dc*k*s;
+            if (nr>=0 && nr<15 && nc>=0 && nc<15 && b[nr][nc]===p) { cnt++; k++; } else break;
+          }
+        }
+        if (cnt >= 5) return true;
+      }
+      return false;
+    }
+
+    function aiMove5(b) {
+      let best = null, bestScore = -1;
+      for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
+        if (b[r][c] !== 0) continue;
+        let score = 14 - (Math.abs(r-7)+Math.abs(c-7));
+        for (const [dr, dc] of [[1,0],[0,1],[1,1],[1,-1]]) {
+          for (const p of [2, 1]) {
+            let n = 1;
+            for (const s of [1,-1]) {
+              let k = 1;
+              while (true) {
+                const nr = r+dr*k*s, nc = c+dc*k*s;
+                if (nr>=0&&nr<15&&nc>=0&&nc<15&&b[nr][nc]===p){n++;k++;}else break;
+              }
+            }
+            if (n>=5) score += p===2?50000:25000;
+            else if (n===4) score += p===2?5000:3000;
+            else if (n===3) score += p===2?600:400;
+          }
+        }
+        if (score > bestScore) { bestScore = score; best = [r, c]; }
+      }
+      return best;
+    }
+
+    // 圍棋基本提子
+    function tryGoMove(b, r, c, color) {
+      if (b[r][c] !== 0) return false;
+      const opp = color === 1 ? 2 : 1;
+      const copy = b.map((row) => [...row]);
+      copy[r][c] = color;
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      const getGroup = (sr, sc) => {
+        const col = copy[sr][sc], q = [[sr, sc]], seen = new Set([sr+','+sc]), libs = new Set();
+        while (q.length) {
+          const [cr, cc] = q.shift();
+          for (const [dr, dc] of dirs) {
+            const nr = cr+dr, nc = cc+dc;
+            if (nr<0||nr>=9||nc<0||nc>=9) continue;
+            if (copy[nr][nc] === 0) libs.add(nr+','+nc);
+            else if (copy[nr][nc] === col && !seen.has(nr+','+nc)) { seen.add(nr+','+nc); q.push([nr, nc]); }
+          }
+        }
+        return { cells: [...seen].map(s=>s.split(',').map(Number)), libs: libs.size };
+      };
+      let captured = 0;
+      for (const [dr, dc] of dirs) {
+        const nr = r+dr, nc = c+dc;
+        if (nr>=0&&nr<9&&nc>=0&&nc<9 && copy[nr][nc]===opp) {
+          const g = getGroup(nr, nc);
+          if (g.libs === 0) { g.cells.forEach(([gr,gc])=>{ copy[gr][gc]=0; captured++; }); }
+        }
+      }
+      if (captured === 0 && getGroup(r, c).libs === 0) return false; // 自殺禁著
+      for (let i=0;i<9;i++) b[i] = copy[i];
+      if (color === 1) state.go.capB += captured; else state.go.capW += captured;
+      return true;
+    }
+
+    function renderGame() {
+      stopLoop();
+      const stage = document.getElementById('stage');
+      const g = state.game;
+
+      if (g === 'woodfish') {
+        stage.innerHTML = `
+          <div class="text-center space-y-4">
+            <h2 class="text-xl font-bold">療癒敲木魚</h2>
+            <div class="flex justify-center gap-4 text-sm font-bold">
+              ${USERS.map(u=>`<span>${u}: ${state.merit[u]}</span>`).join('')}
+            </div>
+            <button id="wf-btn" class="text-7xl p-6 rounded-full bg-amber-100 hover:scale-95 transition">🪵</button>
+          </div>`;
+        document.getElementById('wf-btn').onclick = () => {
+          state.merit[state.me]++;
+          beep(320, 0.12, 'triangle', 0.25);
+          renderGame();
+        };
+      } else if (g === 'bubble') {
+        stage.innerHTML = `<h2 class="text-xl font-bold mb-3">無限泡泡紙</h2><div class="grid grid-cols-8 gap-2 max-w-md mx-auto">${
+          Array.from({length:48},()=>`<button class="bubble-on aspect-square rounded-full b-item"></button>`).join('')
+        }</div>`;
+        stage.querySelectorAll('.b-item').forEach(el => el.onpointerdown = () => {
+          if (el.classList.contains('bubble-off')) return;
+          el.classList.replace('bubble-on','bubble-off');
+          beep(440 + Math.random()*220, 0.05, 'sine', 0.18);
+        });
+      } else if (g === 'shatter') {
+        stage.innerHTML = `<div class="flex justify-between mb-2"><h2 class="font-bold">碎玻璃敲碎</h2><span class="text-xs">已敲：${state.shatterCount}</span></div><canvas id="cv" class="w-full h-72 rounded-2xl bg-slate-900 touch-none"></canvas>`;
+        const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+        cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+        cv.onpointerdown = (e) => {
+          const r = cv.getBoundingClientRect(), x = e.clientX-r.left, y = e.clientY-r.top;
+          state.shatterCount++;
+          beep(3600, 0.08, 'sawtooth', 0.08);
+          ctx.strokeStyle = '#e0f2fe';
+          for (let i=0;i<8;i++){ const a=Math.random()*Math.PI*2; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(a)*50,y+Math.sin(a)*50); ctx.stroke(); }
+          stage.querySelector('span').textContent = `已敲：${state.shatterCount}`;
+        };
+      } else if (g === 'sand') {
+        stage.innerHTML = `<div class="flex justify-between mb-2"><h2 class="font-bold">沙畫撥水</h2><button id="sm" class="px-3 py-1 rounded-lg bg-sky-100 text-xs">切換模式</button></div><canvas id="cv" class="w-full h-72 rounded-2xl bg-slate-950 touch-none"></canvas>`;
+        const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+        cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+        let down = false;
+        cv.onpointerdown = ()=>down=true; window.onpointerup=()=>down=false;
+        cv.onpointermove = (e) => {
+          if (!down) return;
+          const r = cv.getBoundingClientRect(), x = e.clientX-r.left, y = e.clientY-r.top;
+          ctx.fillStyle = state.sandMode==='ripple' ? 'rgba(56,189,248,0.35)' : `hsl(${Date.now()%360},80%,65%)`;
+          ctx.beginPath(); ctx.arc(x,y,state.sandMode==='ripple'?14:4,0,Math.PI*2); ctx.fill();
+          beep(state.sandMode==='ripple'?500:2400, 0.04, 'sine', 0.05);
+        };
+        document.getElementById('sm').onclick = ()=>{ state.sandMode = state.sandMode==='ripple'?'sand':'ripple'; };
+      } else if (g === 'mochi') {
+        const colors = ['#fbcfe8','#bbf7d0','#fef08a','#ddd6fe'];
+        stage.innerHTML = `<div class="flex justify-between mb-2"><h2 class="font-bold">麻糬捏捏</h2><button id="mc" class="px-3 py-1 rounded-lg bg-rose-100 text-xs">換口味</button></div><div class="h-72 flex items-center justify-center"><div id="mochi" class="w-36 h-32 rounded-full transition-transform duration-150 cursor-grab" style="background:${colors[state.mochiIdx]}"></div></div>`;
+        const m = document.getElementById('mochi');
+        m.onpointerdown = ()=>{ m.style.transform='scale(1.25,0.75)'; beep(300,0.09,'sine',0.14); };
+        m.onpointerup = ()=>{ m.style.transform='scale(1,1)'; beep(520,0.08,'triangle',0.12); };
+        document.getElementById('mc').onclick = ()=>{ state.mochiIdx=(state.mochiIdx+1)%colors.length; renderGame(); };
+      } else if (g === 'mandala') {
+        const pals = [['#f59e0b','#fb7185','#38bdf8'],['#10b981','#14b8a6','#fde047'],['#ec4899','#c084fc','#93c5fd']];
+        stage.innerHTML = `<div class="flex gap-2 mb-2"><button id="mp" class="px-3 py-1 rounded-lg bg-violet-100 text-xs">換色票</button><button id="mclr" class="px-3 py-1 rounded-lg bg-slate-100 text-xs">清空</button></div><canvas id="cv" class="w-full h-72 rounded-2xl bg-[#faf7f2] touch-none"></canvas>`;
+        const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+        cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+        const redraw = ()=>{
+          ctx.clearRect(0,0,cv.width,cv.height);
+          const cx=cv.width/2, cy=cv.height/2, pal=pals[state.mandalaIdx];
+          state.mandalaPts.forEach((pt,i)=>{
+            ctx.fillStyle = pal[i%pal.length];
+            for(let k=0;k<8;k++){ const a=pt.a+k*Math.PI/4; ctx.beginPath(); ctx.arc(cx+Math.cos(a)*pt.d, cy+Math.sin(a)*pt.d, 6, 0, Math.PI*2); ctx.fill(); }
+          });
+        };
+        redraw();
+        cv.onpointerdown = (e)=>{
+          const r=cv.getBoundingClientRect(), dx=e.clientX-r.left-cv.width/2, dy=e.clientY-r.top-cv.height/2;
+          state.mandalaPts.push({a:Math.atan2(dy,dx), d:Math.hypot(dx,dy)});
+          beep(720,0.06,'sine',0.08); redraw();
+        };
+        document.getElementById('mp').onclick=()=>{ state.mandalaIdx=(state.mandalaIdx+1)%pals.length; redraw(); };
+        document.getElementById('mclr').onclick=()=>{ state.mandalaPts=[]; redraw(); };
+      } else if (g === 'sudoku') {
+        if (!state.sudoku.grid.length) {
+          state.sudoku.sol = [
+            [5,3,4,6,7,8,9,1,2],[6,7,2,1,9,5,3,4,8],[1,9,8,3,4,2,5,6,7],
+            [8,5,9,7,6,1,4,2,3],[4,2,6,8,5,3,7,9,1],[7,1,3,9,2,4,8,5,6],
+            [9,6,1,5,3,7,2,8,4],[2,8,7,4,1,9,6,3,5],[3,4,5,2,8,6,1,7,9]
+          ];
+          state.sudoku.grid = state.sudoku.sol.map((r,ri)=>r.map((v,ci)=>(ri+ci)%3===0?0:v));
+        }
+        stage.innerHTML = `<h2 class="font-bold mb-2">療癒數獨</h2><div class="grid grid-cols-9 max-w-xs mx-auto border-2 border-slate-800">${
+          state.sudoku.grid.map((row,r)=>row.map((v,c)=>`<button data-r="${r}" data-c="${c}" class="s-cell aspect-square border text-sm font-bold ${state.sudoku.sel[0]===r&&state.sudoku.sel[1]===c?'bg-amber-200':'bg-white'}">${v||''}</button>`).join('')).join('')
+        }</div><div class="flex justify-center gap-1 mt-3">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="s-num px-2.5 py-1.5 rounded bg-slate-100 font-bold text-xs">${n}</button>`).join('')}</div>`;
+        stage.querySelectorAll('.s-cell').forEach(el=>el.onclick=()=>{ state.sudoku.sel=[+el.dataset.r,+el.dataset.c]; renderGame(); });
+        stage.querySelectorAll('.s-num').forEach(el=>el.onclick=()=>{ const [r,c]=state.sudoku.sel; state.sudoku.grid[r][c]=+el.textContent; beep(660,0.05); renderGame(); });
+      } else if (g === 'magnet') {
+        stage.innerHTML = `<div class="flex justify-between mb-2"><h2 class="font-bold">磁鐵吸珠</h2><button id="msh" class="px-3 py-1 rounded-lg bg-slate-100 text-xs">換形狀</button></div><canvas id="cv" class="w-full h-72 rounded-2xl bg-slate-900 touch-none"></canvas>`;
+        const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+        cv.width=cv.clientWidth; cv.height=cv.clientHeight;
+        let mx=cv.width/2, my=cv.height/2, down=false;
+        const beads=Array.from({length:28},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height}));
+        cv.onpointerdown=(e)=>{down=true; const r=cv.getBoundingClientRect(); mx=e.clientX-r.left; my=e.clientY-r.top; beep(140,0.09,'sine',0.16);};
+        window.addEventListener('pointerup',()=>down=false,{once:true});
+        cv.onpointermove=(e)=>{const r=cv.getBoundingClientRect(); mx=e.clientX-r.left; my=e.clientY-r.top;};
+        const loop=()=>{
+          ctx.fillStyle='#0f172a'; ctx.fillRect(0,0,cv.width,cv.height);
+          beads.forEach((b,i)=>{
+            const a=i*Math.PI*2/28+state.magnetShape;
+            const tx=cv.width/2+Math.cos(a)*85, ty=cv.height/2+Math.sin(a)*85;
+            b.x += ((down?mx:tx)-b.x)*0.08; b.y += ((down?my:ty)-b.y)*0.08;
+            ctx.fillStyle='#38bdf8'; ctx.beginPath(); ctx.arc(b.x,b.y,5,0,Math.PI*2); ctx.fill();
+          });
+          rafId=requestAnimationFrame(loop);
+        }; loop();
+        document.getElementById('msh').onclick=()=>{state.magnetShape=(state.magnetShape+1)%3;};
+      } else if (g === 'firework') {
+        stage.innerHTML = `<h2 class="font-bold mb-2">煙火星塵（點擊／長按綻放）</h2><canvas id="cv" class="w-full h-72 rounded-2xl bg-[#050816] touch-none"></canvas>`;
+        const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+        cv.width=cv.clientWidth; cv.height=cv.clientHeight;
+        let parts=[], t0=0;
+        cv.onpointerdown=()=>t0=Date.now();
+        cv.onpointerup=(e)=>{
+          const power=Math.min(2.5, 1+(Date.now()-t0)/600);
+          const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+          const hue=Math.random()*360;
+          for(let i=0;i<36;i++){ const a=Math.PI*2*i/36, sp=(1.5+Math.random()*3)*power; parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,hue}); }
+          beep(220,0.22,'sawtooth',0.07);
+        };
+        const loop=()=>{
+          ctx.fillStyle='rgba(5,8,22,0.25)'; ctx.fillRect(0,0,cv.width,cv.height);
+          parts=parts.filter(p=>p.life>0.02);
+          parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.05;p.life*=0.96;ctx.fillStyle=`hsla(${p.hue},95%,70%,${p.life})`;ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();});
+          rafId=requestAnimationFrame(loop);
+        }; loop();
+      } else if (g === 'gomoku_ai') {
+        const b = state.gomoku.b;
+        stage.innerHTML = `<div class="flex justify-between mb-2"><h2 class="font-bold">AI 五子棋</h2><button id="gr" class="px-3 py-1 rounded bg-amber-500 text-white text-xs">重開</button></div><div class="grid grid-cols-15 max-w-sm mx-auto bg-[#e8c282] p-1 rounded" style="grid-template-columns:repeat(15,minmax(0,1fr))">${
+          b.map((row,r)=>row.map((v,c)=>`<button data-r="${r}" data-c="${c}" class="g-c aspect-square border border-amber-900/30 flex items-center justify-center">${v===1?'⚫':v===2?'⚪':''}</button>`).join('')).join('')
+        }</div>`;
+        stage.querySelectorAll('.g-c').forEach(el=>el.onclick=()=>{
+          if(state.gomoku.over)return;
+          const r=+el.dataset.r, c=+el.dataset.c;
+          if(b[r][c]!==0)return;
+          b[r][c]=1; beep(420,0.06);
+          if(checkWin5(b,r,c,1)){state.gomoku.over=true;alert('你贏了！');renderGame();return;}
+          const ai=aiMove5(b);
+          if(ai){b[ai[0]][ai[1]]=2; if(checkWin5(b,ai[0],ai[1],2)){state.gomoku.over=true;alert('AI 贏了');}}
+          renderGame();
+        });
+        document.getElementById('gr').onclick=()=>{state.gomoku={b:Array.from({length:15},()=>Array(15).fill(0)),turn:1,over:false};renderGame();};
+      } else if (g === 'gomoku_pvp') {
+        const others = USERS.filter(u=>u!==state.me);
+        stage.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <h2 class="font-bold">好友五子棋</h2>
+            <select id="opp" class="border rounded-lg px-2 py-1 text-xs">${others.map(u=>`<option value="${u}">${u}</option>`).join('')}</select>
+            <button id="send-inv" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">發送對戰邀請</button>
+          </div>
+          ${state.room && state.room.game==='gomoku_pvp' ? `
+            <div class="text-xs mb-2 font-semibold">對戰：${state.room.players.join(' vs ')}｜回合：${state.room.players[state.room.turn]}</div>
+            <div class="grid max-w-sm mx-auto bg-[#e8c282] p-1 rounded" style="grid-template-columns:repeat(15,minmax(0,1fr))">${
+              state.room.board.map((row,r)=>row.map((v,c)=>`<button data-r="${r}" data-c="${c}" class="p-c aspect-square border border-amber-900/30 flex items-center justify-center">${v===1?'⚫':v===2?'⚪':''}</button>`).join('')).join('')
+            }</div>
+          ` : '<p class="text-sm text-slate-500">選擇對手並發送邀請，對方按 Accept 後即可開始。</p>'}`;
+        document.getElementById('send-inv').onclick=()=>sendInvite(document.getElementById('opp').value,'gomoku_pvp');
+        stage.querySelectorAll('.p-c').forEach(el=>el.onclick=async()=>{
+          const rm=state.room; if(!rm||rm.winner)return;
+          const idx=rm.players.indexOf(state.me);
+          if(idx!==rm.turn)return alert('還沒輪到你');
+          const r=+el.dataset.r, c=+el.dataset.c;
+          if(rm.board[r][c]!==0)return;
+          rm.board[r][c]=idx+1;
+          if(checkWin5(rm.board,r,c,idx+1)) rm.winner=state.me;
+          rm.turn=1-rm.turn;
+          beep(460,0.06);
+          await pushRoom();
+          renderGame();
+        });
+      } else if (g === 'ludo_ai') {
+        stage.innerHTML = `<h2 class="font-bold mb-2">AI 飛行棋（終點 30 格）</h2>
+          <p class="text-sm mb-3">你：${state.ludoAi.pos[0]} / 30 ｜ AI：${state.ludoAi.pos[1]} / 30 ｜ 骰子：${state.ludoAi.dice}</p>
+          <button id="roll" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">擲骰前進</button>`;
+        document.getElementById('roll').onclick=()=>{
+          const d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
+          state.ludoAi.pos[0]=Math.min(30,state.ludoAi.pos[0]+d1);
+          state.ludoAi.pos[1]=Math.min(30,state.ludoAi.pos[1]+d2);
+          state.ludoAi.dice=d1; beep(620,0.08);
+          if(state.ludoAi.pos[0]>=30){alert('你到達終點！');state.ludoAi.pos=[0,0];}
+          else if(state.ludoAi.pos[1]>=30){alert('AI 到達終點');state.ludoAi.pos=[0,0];}
+          renderGame();
+        };
+      } else if (g === 'ludo_pvp') {
+        const others = USERS.filter(u=>u!==state.me);
+        stage.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <h2 class="font-bold">好友飛行棋</h2>
+            <select id="opp" class="border rounded-lg px-2 py-1 text-xs">${others.map(u=>`<option value="${u}">${u}</option>`).join('')}</select>
+            <button id="send-inv" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">發送對戰邀請</button>
+          </div>
+          ${state.room && state.room.game==='ludo_pvp' ? `
+            <p class="text-sm mb-2">${state.room.players[0]}: ${state.room.pos[0]}/30 ｜ ${state.room.players[1]}: ${state.room.pos[1]}/30 ｜ 輪到：${state.room.players[state.room.turn]}</p>
+            <button id="p-roll" class="px-4 py-2 rounded-xl bg-amber-500 text-white text-sm font-bold">擲骰</button>
+          ` : '<p class="text-sm text-slate-500">選擇對手並發送邀請，對方按 Accept 後開局。</p>'}`;
+        document.getElementById('send-inv').onclick=()=>sendInvite(document.getElementById('opp').value,'ludo_pvp');
+        const pr=document.getElementById('p-roll');
+        if(pr) pr.onclick=async()=>{
+          const rm=state.room; const idx=rm.players.indexOf(state.me);
+          if(idx!==rm.turn)return alert('還沒輪到你');
+          const d=1+Math.floor(Math.random()*6);
+          rm.pos[idx]=Math.min(30,rm.pos[idx]+d);
+          rm.dice=d; rm.turn=1-rm.turn;
+          if(rm.pos[idx]>=30) rm.winner=state.me;
+          beep(620,0.08); await pushRoom(); renderGame();
+        };
+      } else if (g === 'go_ai') {
+        const b = state.go.b;
+        stage.innerHTML = `<div class="flex justify-between mb-2"><h2 class="font-bold">AI 圍棋（9×9）</h2><span class="text-xs">黑提:${state.go.capB} 白提:${state.go.capW}</span></div>
+          <div class="grid max-w-sm mx-auto bg-[#dfb06b] p-1 rounded" style="grid-template-columns:repeat(9,minmax(0,1fr))">${
+            b.map((row,r)=>row.map((v,c)=>`<button data-r="${r}" data-c="${c}" class="go-c aspect-square border border-amber-950/30 flex items-center justify-center">${v===1?'⚫':v===2?'⚪':''}</button>`).join('')).join('')
+          }</div>`;
+        stage.querySelectorAll('.go-c').forEach(el=>el.onclick=()=>{
+          const r=+el.dataset.r, c=+el.dataset.c;
+          if(!tryGoMove(b,r,c,1)) return alert('禁著點或已有棋子');
+          beep(480,0.06);
+          const empties=[];
+          for(let i=0;i<9;i++)for(let j=0;j<9;j++)if(b[i][j]===0)empties.push([i,j]);
+          for(let k=0;k<empties.length;k++){
+            const [ar,ac]=empties[Math.floor(Math.random()*empties.length)];
+            if(tryGoMove(b,ar,ac,2)) break;
+          }
+          renderGame();
+        });
+      }
+    }
+
+    document.querySelectorAll('.g-tab').forEach(btn=>{
+      btn.onclick=()=>{ setActiveTab(btn.dataset.g); renderGame(); };
+    });
+
+    window.App = {
+      login(u) {
+        state.me = u;
+        document.getElementById('login-view').classList.add('hidden');
+        document.getElementById('app-view').classList.remove('hidden');
+        document.getElementById('me-badge').textContent = u;
+        watchInvites();
+        renderGame();
+      },
+      logout() {
+        state.me = null;
+        document.getElementById('app-view').classList.add('hidden');
+        document.getElementById('login-view').classList.remove('hidden');
+      },
+      toggleMute() {
+        state.muted = !state.muted;
+        document.getElementById('mute-btn').textContent = state.muted ? '音效：關' : '音效：開';
+      },
+      respondInvite
+    };
+
+    initCloud();
+  </script>
+</body>
+</html>
